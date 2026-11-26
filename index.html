@@ -68,6 +68,8 @@
     .grid3{grid-template-columns:1fr 1fr}
     .summary .v{font-size:15px}
   }
+  #sigPad{display:block;width:100%;height:180px;border:1.5px dashed #b8c2cc;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair}
+  .sig-status{font-size:12px;margin-top:6px}
   /* ---------- 報價單（列印 / PDF） ---------- */
   #printSheet{display:none}
   @page{size:A4;margin:12mm}
@@ -106,7 +108,10 @@
   .qs .foot .bank b.h{display:block;color:#1f3864;font-size:13pt}
   .qs .foot .sign{padding:3mm;font-size:11pt}
   .qs .foot .sign .agree{color:#e00000;font-weight:700;border-bottom:1.5px solid #e00000;display:inline-block;margin-bottom:3mm}
-  .qs .foot .sign .line{display:flex;justify-content:space-between;padding-right:20mm}
+  .qs .foot .sign .line{display:flex;align-items:center;gap:2mm;min-height:17mm;padding-right:2mm}
+  .qs .foot .sign .line>span:last-child{margin-left:auto}
+  .qs .foot .sign .line>span{display:flex;align-items:center;white-space:nowrap}
+  .qs #qSig{max-height:15mm;max-width:32mm;object-fit:contain;display:none}
 </style>
 </head>
 <body>
@@ -189,6 +194,14 @@
 
   <input type="hidden" id="tax" value="5">
 
+  <!-- 客戶簽名 -->
+  <section class="card">
+    <h2>客戶簽名 <button onclick="clearSig()">清除重簽</button></h2>
+    <p class="note">請客戶確認報價內容與「預約須知」後，用手指在下方框內簽名。簽名會印在報價單 PDF 第 2 頁的「客戶簽名」欄。</p>
+    <canvas id="sigPad"></canvas>
+    <div class="sig-status note" id="sigStatus">尚未簽名</div>
+  </section>
+
   <!-- 結果 -->
   <section class="card">
     <h2>報價明細 <button class="primary" onclick="printQuote()">產出報價單 PDF</button></h2>
@@ -258,7 +271,7 @@
     <div class="foot">
       <div class="bank"><b class="h">訂金匯款帳號</b>銀行：國泰世華銀行（代碼 013）<br>戶名：新淨企業社　帳號：<b>046035009400</b></div>
       <div class="sign"><span class="agree">本人已詳細閱讀並同意以上預約須知及報價內容。</span>
-        <div class="line"><span>客戶簽名：</span><span>日期：</span></div></div>
+        <div class="line"><span>客戶簽名：<img id="qSig" alt=""></span><span>日期：<span id="qSigDate"></span></span></div></div>
     </div>
   </div>
 </div>
@@ -512,6 +525,50 @@ function printQuote(){
 }
 ['cCommunity','cUnit','cName','cOrderDate','cPhone','cWorkDate','cAddr','cCurrency','cNote'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
 document.getElementById('cOrderDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+
+/* ---------- 客戶簽名 ---------- */
+let sigData='', sigDate='';
+(function initSig(){
+  const c=document.getElementById('sigPad'), ctx=c.getContext('2d');
+  let drawing=false, last=null, dirty=false;
+  function resize(){
+    const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+    const keep=dirty?c.toDataURL():null;
+    c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineWidth=2.6; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#111';
+    if(keep){const im=new Image(); im.onload=()=>ctx.drawImage(im,0,0,r.width,r.height); im.src=keep;}
+  }
+  const pos=e=>{const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+  c.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.arc(last.x,last.y,1.2,0,7);ctx.fillStyle='#111';ctx.fill();dirty=true;e.preventDefault();});
+  c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;e.preventDefault();});
+  const end=()=>{if(!drawing)return;drawing=false;saveSig();};
+  c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); c.addEventListener('pointerleave',end);
+  // 只保留有筆跡的範圍，印在報價單上才不會太小
+  function trimSig(cv){
+    const w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data;
+    let x0=w,y0=h,x1=-1,y1=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    if(x1<0) return '';
+    const pad=8; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+    const o=document.createElement('canvas'); o.width=x1-x0+1; o.height=y1-y0+1;
+    o.getContext('2d').drawImage(cv,x0,y0,o.width,o.height,0,0,o.width,o.height);
+    return o.toDataURL('image/png');
+  }
+  function saveSig(){
+    sigData=trimSig(c);
+    if(!sigDate) sigDate=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    document.getElementById('sigStatus').textContent='已簽名（'+sigDate+'），會印在報價單上';
+    applySig();
+  }
+  window.clearSig=function(){ctx.clearRect(0,0,c.width,c.height);dirty=false;sigData='';sigDate='';document.getElementById('sigStatus').textContent='尚未簽名';applySig();};
+  window.addEventListener('resize',resize); resize();
+})();
+function applySig(){
+  const img=document.getElementById('qSig');
+  if(sigData){img.src=sigData;img.style.display='inline-block';} else {img.removeAttribute('src');img.style.display='none';}
+  document.getElementById('qSigDate').textContent=sigDate;
+}
 
 
 ['priceMode','discount','bathFilm'].forEach(id=>$(id).addEventListener('input',calc));
