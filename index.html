@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新淨公司｜報價試算</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1d2730; --muted:#6b7784; --line:#e2e7ec;
+    --accent:#0f6e8c; --accent-soft:#e3f1f6; --good:#1a7f4b; --bad:#c0392b; --warn:#b26a00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+  header{background:var(--accent);color:#fff;padding:14px 16px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:2px 0 0;font-size:12px;opacity:.85}
+  main{max-width:880px;margin:0 auto;padding:12px 12px 140px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card h2 small{font-weight:400;color:var(--muted);font-size:12px}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+  input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .row{display:grid;gap:8px;align-items:end;padding:10px 0;border-top:1px dashed var(--line)}
+  .row:first-of-type{border-top:0}
+  .film-row{grid-template-columns:1.4fr 1.8fr 1fr 1fr .7fr auto}
+  .coat-row{grid-template-columns:1.2fr 1.6fr .8fr auto}
+  .scale-row{grid-template-columns:1.2fr 1.4fr .9fr 1fr auto}
+  textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:15px;resize:vertical}
+  .row .info{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-2px}
+  .row .info b{color:var(--ink)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--accent);background:#fff;color:var(--accent);padding:7px 12px}
+  button.primary{background:var(--accent);color:#fff}
+  button.del{border-color:var(--line);color:var(--bad);padding:7px 10px}
+  .check{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);margin:8px 0 0}
+  .check input{width:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  th{color:var(--muted);font-weight:500}
+  tfoot td{font-weight:600}
+  .neg{color:var(--bad)} .pos{color:var(--good)}
+  .note{font-size:12px;color:var(--muted)}
+  .warn{font-size:12px;color:var(--warn)}
+  .summary{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+  .summary .inner{max-width:880px;margin:0 auto;padding:10px 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+  .summary .k{font-size:11px;color:var(--muted)}
+  .summary .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  details summary{cursor:pointer;font-weight:600}
+  .settings-table input{padding:5px;font-size:13px}
+  .settings-table td,.settings-table th{white-space:normal}
+  @media (max-width:560px){
+    .film-row{grid-template-columns:1fr 1fr .7fr}
+    .film-row .f-area{grid-column:1/3;grid-row:1}
+    .film-row .f-del{grid-column:3;grid-row:1;justify-self:end}
+    .film-row .f-type{grid-column:1/-1;grid-row:2}
+    .film-row .f-len{grid-column:1;grid-row:3}
+    .film-row .f-hei{grid-column:2;grid-row:3}
+    .film-row .f-qty{grid-column:3;grid-row:3}
+    .coat-row{grid-template-columns:1fr .6fr auto}
+    .coat-row .c-area{grid-column:1/-1}
+    .scale-row{grid-template-columns:1fr 1fr auto}
+    .scale-row .s-area{grid-column:1/-1}
+    .scale-row .s-extra{grid-column:1/-1;grid-row:3}
+    .grid2.cust{grid-template-columns:1fr}
+    .grid3{grid-template-columns:1fr 1fr}
+    .summary .v{font-size:15px}
+  }
+  /* ---------- 報價單（列印 / PDF） ---------- */
+  #printSheet{display:none}
+  @page{size:A4;margin:12mm}
+  @media print{
+    body{background:#fff}
+    body>*:not(#printSheet){display:none!important}
+    #printSheet{display:block}
+  }
+  .qs{font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif;color:#000;font-size:10pt;line-height:1.35}
+  .qs .page{width:186mm;margin:0 auto}
+  .qs .page+.page{break-before:page;page-break-before:always}
+  .qs table{width:100%;border-collapse:collapse;font-size:10pt}
+  .qs td,.qs th{border:1px solid #000;padding:4px 6px;white-space:normal;text-align:left;color:#000;font-weight:400}
+  .qs .title td{text-align:center;padding:12px 6px}
+  .qs .title span{font-size:16pt;font-weight:700;border-bottom:1px solid #000;padding-bottom:1px}
+  .qs .info td{height:8mm;width:50%}
+  .qs .items{margin-top:2mm}
+  .qs .items th{background:#f2f2f2;text-align:center;font-weight:700}
+  .qs .items td{height:11mm;text-align:center;vertical-align:middle}
+  .qs .items td.amt{text-align:right}
+  .qs .sum{margin-top:2mm}
+  .qs .sum td{height:8mm}
+  .qs .sum .memo{width:49%;vertical-align:top;white-space:pre-wrap}
+  .qs .sum .lab{width:30%}
+  .qs .sum .val{text-align:right}
+  .qs .p2h{text-align:center;color:#1f3864;font-size:20pt;font-weight:700;margin:14mm 0 8mm}
+  .qs .terms{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #000}
+  .qs .terms>div{padding:2mm 3mm 3mm}
+  .qs .terms>div+div{border-left:1.5px solid #000}
+  .qs .sec{color:#1f3864;font-weight:700;font-size:12.5pt;border-bottom:1.5px solid #1f3864;margin:1mm 0 2mm;padding-bottom:1px}
+  .qs ol{margin:0 0 1mm;padding-left:6mm;font-size:10.5pt;line-height:1.55}
+  .qs ol li{margin-bottom:1mm}
+  .qs .r{color:#e00000;font-weight:700}
+  .qs .foot{display:grid;grid-template-columns:48% 52%;border:1.5px solid #000;margin-top:3mm}
+  .qs .foot .bank{background:#f3f2ee;padding:2mm 3mm;border-right:1.5px solid #000;font-size:11pt}
+  .qs .foot .bank b.h{display:block;color:#1f3864;font-size:13pt}
+  .qs .foot .sign{padding:3mm;font-size:11pt}
+  .qs .foot .sign .agree{color:#e00000;font-weight:700;border-bottom:1.5px solid #e00000;display:inline-block;margin-bottom:3mm}
+  .qs .foot .sign .line{display:flex;justify-content:space-between;padding-right:20mm}
+</style>
+</head>
+<body>
+<header>
+  <h1>新淨公司｜報價試算</h1>
+  <p>輸入尺寸（公分）與施作項目，立即算出報價金額。</p>
+</header>
+
+<main>
+  <!-- 客戶與優惠 -->
+  <section class="card">
+    <h2>客戶 / 優惠</h2>
+    <div class="grid2">
+      <div>
+        <label>膜料報價方式</label>
+        <select id="priceMode">
+          <option value="list">原價</option>
+          <option value="web">網路客價</option>
+        </select>
+      </div>
+      <div>
+        <label>客戶優惠（擇一）</label>
+        <select id="discount">
+          <option value="none">無</option>
+          <option value="g5">團購 滿5戶 95折</option>
+          <option value="g10">團購 滿10戶 9折</option>
+          <option value="g15">團購 滿15戶 85折</option>
+          <option value="g20">團購 滿20戶 8折</option>
+          <option value="vipBack">VIP會員回娘家 9折</option>
+          <option value="vipRef">VIP會員推薦新客（會員本人）85折</option>
+          <option value="newRef">被推薦新客 9折</option>
+        </select>
+      </div>
+    </div>
+    <p class="note" id="discountNote"></p>
+  </section>
+
+  <!-- 客戶資料（報價單用） -->
+  <section class="card">
+    <h2>客戶資料 <small>印在報價單上，可留空</small></h2>
+    <div class="grid2 cust">
+      <div><label>社區大樓</label><input id="cCommunity"></div>
+      <div><label>戶別</label><input id="cUnit"></div>
+      <div><label>客戶名稱</label><input id="cName"></div>
+      <div><label>下訂日期</label><input id="cOrderDate" type="date"></div>
+      <div><label>聯絡電話</label><input id="cPhone" type="tel" inputmode="tel"></div>
+      <div><label>施工日期</label><input id="cWorkDate" type="date"></div>
+      <div><label>施工地址</label><input id="cAddr"></div>
+      <div><label>幣別</label><input id="cCurrency" value="新台幣"></div>
+    </div>
+    <div style="margin-top:10px"><label>報價單備註</label><textarea id="cNote" rows="2"></textarea></div>
+  </section>
+
+  <!-- 膜料 -->
+  <section class="card">
+    <h2>貼膜 <small>才數 = 長 × 高 ÷ 900</small></h2>
+    <div id="films"></div>
+    <button onclick="addFilm()">＋ 新增一片 / 一組尺寸</button>
+    <p class="note">計價才數：<br>
+      ・防爆膜（極透、抗垢）：同一品項全部加總，小數點第一位有數字才進位（20.056 → 20 才；20.156 → 21 才）。<br>
+      ・其他膜（磨砂、鏡面、奈米陶瓷）：相同尺寸合併後，每組各自無條件進位，再加總（例：70×91 兩片 14.156 → 15、149×57 9.437 → 10，共 25 才）。</p>
+  </section>
+
+  <!-- 鍍膜 -->
+  <section class="card">
+    <h2>鍍膜 <small>以「間」計價</small></h2>
+    <div id="coats"></div>
+    <button onclick="addCoat()">＋ 新增鍍膜</button>
+    <label class="check"><input type="checkbox" id="bathFilm"> 有貼浴室防爆膜（PRO、OMN 鍍膜 9 折）</label>
+    <p class="note">鍍膜折扣不疊加：浴室防爆膜 9 折與會員／推薦優惠，自動取較優惠的一種。超過價目表間數（Pro 4 間、OMN 2 間）請手動輸入金額，輸入的金額即為最終報價，不再打折。</p>
+  </section>
+
+  <!-- 除水垢 -->
+  <section class="card">
+    <h2>除水垢</h2>
+    <div id="scales"></div>
+    <button onclick="addScale()">＋ 新增除水垢</button>
+    <p class="note">方案A：每片玻璃計價。方案B：30 才內固定價。酸蝕嚴重可每片加價 3,000～5,000 元。</p>
+  </section>
+
+  <input type="hidden" id="tax" value="5">
+
+  <!-- 結果 -->
+  <section class="card">
+    <h2>報價明細 <button class="primary" onclick="printQuote()">產出報價單 PDF</button></h2>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>項目</th><th>數量</th><th>原價</th><th>報價</th></tr></thead>
+      <tbody id="detail"></tbody>
+      <tfoot id="foot"></tfoot>
+    </table>
+    </div>
+    <div id="warnings"></div>
+  </section>
+
+</main>
+
+<div class="summary"><div class="inner">
+  <div><div class="k">原價合計</div><div class="v" id="sGross">0</div></div>
+  <div><div class="k">優惠折讓</div><div class="v" id="sDisc">0</div></div>
+  <div><div class="k">報價（未稅）</div><div class="v" id="sRev">0</div></div>
+  <div><div class="k">含稅 5%</div><div class="v" id="sTax">0</div></div>
+</div></div>
+
+<datalist id="areaList">
+  <option value="主浴"><option value="客浴"><option value="浴室對外窗(主浴)"><option value="浴室對外窗(客浴)">
+  <option value="客廳"><option value="主臥"><option value="次臥"><option value="書房窗"><option value="廚房"><option value="陽台">
+</datalist>
+
+<!-- 報價單（只在列印 / 存 PDF 時出現） -->
+<div id="printSheet" class="qs">
+  <div class="page" id="qPage1"></div>
+  <div class="page">
+    <div class="p2h">預約須知（請詳細閱讀後簽名）</div>
+    <div class="terms">
+      <div>
+        <div class="sec">一、預約與訂金</div>
+        <ol>
+          <li>預約資訊務必填寫完整<br>（姓名、電話、地址、日期/時間）。</li>
+          <li>預約施工日期，請於兩日內（含預約當日）<span class="r">匯款訂金 3 成</span>，方可保留施工日期。</li>
+          <li>訂金僅作為『預約時段保留』，施工當日全額折抵。</li>
+          <li>施工前一日會發訊息提醒通知您。</li>
+          <li>如舊屋客戶，會依現場情況加收除垢費。</li>
+        </ol>
+        <div class="sec">二、貼膜 / 隔熱膜 / 鍍膜須知</div>
+        <ol>
+          <li>購買「貼膜」、「隔熱膜」需確認尺寸無誤後，再支付總金額 3 成裁膜費，<span class="r">若因客戶自行提供尺寸導致現場不符，客戶需自行承擔或吸收裁膜費用</span>。</li>
+          <li>購買「貼膜」、「隔熱膜」客戶付訂後不得取消訂單，因膜料都是依照每位客戶丈量後裁切的，<span class="r">若因各種原因取消訂單，需全額付膜料費用</span>。</li>
+          <li>若因各種原因取消訂單，而不願支付全額膜料費用，本公司將採司法訴訟程序。</li>
+          <li>購買「鍍膜」的客戶需注意，因鍍膜施工完後，需固化 24 小時不得使用，若已入住客戶需留意，不得碰水。</li>
+        </ol>
+      </div>
+      <div>
+        <div class="sec">三、改期與取消</div>
+        <ol>
+          <li>為保障每一位客戶的預約權利，前七天未提前告知更換日期或取消，<span class="r">訂金 3 成將不予退回</span>，後續要再預約施工，需重新收取訂金。</li>
+          <li>若已確認施工日期後需更改，請於施工前 7 天（含第 7 天）告知，並於三個月內確認施工時間。</li>
+          <li><span class="r">更改施工日期僅限一次</span>，如超過約定次數，將不退還 3 成訂金，後續再預約需重新收取 3 成訂金。</li>
+          <li>貼膜 / 鍍膜下訂後：施工前 7 天取消，需賠付 60%的材料製作費；7 天（含第 7 天）取消施工，需賠付 90%的材料製作費。</li>
+        </ol>
+        <div class="sec">四、團購客戶</div>
+        <ol>
+          <li>尚未確認尺寸、先付訂金$2000 元卡位享購者，不得因各種因取消；<span class="r">若因各種因素取消者，訂金不予退還</span>。</li>
+          <li>團購客戶之尺寸，請再次確認，<span class="r">若施工當天發現尺寸不一，客戶需自行承擔或吸收裁膜費用</span>。</li>
+          <li>已確認施工日期後需更改，請於施工前 7 天（含第 7 天）更改，且僅限更改 1 次；若未遵守，或施工前 7 天（含第 7 天）未告知改期，3 成訂金或$2000 元訂金將不予退回，後續再預約需重新收取 3 成訂金。</li>
+        </ol>
+      </div>
+    </div>
+    <div class="foot">
+      <div class="bank"><b class="h">訂金匯款帳號</b>銀行：國泰世華銀行（代碼 013）<br>戶名：新淨企業社　帳號：<b>046035009400</b></div>
+      <div class="sign"><span class="agree">本人已詳細閱讀並同意以上預約須知及報價內容。</span>
+        <div class="line"><span>客戶簽名：</span><span>日期：</span></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 預設資料 ---------- */
+const DEFAULTS = {
+  films: {
+    jt: {name:'極透防爆膜',     list:300, web:280, burst:true, cat:'防爆膜', short:'親水型'},
+    kg: {name:'抗垢防爆膜',     list:240, web:230, burst:true, cat:'防爆膜', short:'抗垢'},
+    jm: {name:'鏡面防窺隔熱膜', list:170, web:170, burst:false, cat:'隔熱膜', short:'鏡面防窺'},
+    nm: {name:'奈米陶瓷隔熱膜', list:210, web:210, burst:false, cat:'隔熱膜', short:'奈米陶瓷高透光'},
+    mo: {name:'黑白磨砂膜',     list:160, web:160, burst:false, cat:'防窺膜', short:'白磨砂'}
+  },
+  coats: {
+    pro:  {name:'Pro鍍膜',  prices:'6000,9900,14850,19800', bathOff:true},
+    omn:  {name:'OMN鍍膜',  prices:'10000,14900',           bathOff:true},
+    mold: {name:'防霉鍍膜', prices:'3500',                  bathOff:false, perRoom:true}
+  },
+  scale: {aPrice:1500, bPrice:8000, bCai:30}
+};
+const DISCOUNTS = {
+  none:{rate:1, burst:false, coat:false, label:''},
+  g5:{rate:.95, burst:true, coat:false, label:'團購 95折：僅適用極透、抗垢防爆膜'},
+  g10:{rate:.9, burst:true, coat:false, label:'團購 9折：僅適用極透、抗垢防爆膜'},
+  g15:{rate:.85, burst:true, coat:false, label:'團購 85折：僅適用極透、抗垢防爆膜'},
+  g20:{rate:.8, burst:true, coat:false, label:'團購 8折：僅適用極透、抗垢防爆膜'},
+  vipBack:{rate:.9, burst:true, coat:true, label:'VIP回娘家 9折：適用防爆膜與鍍膜'},
+  vipRef:{rate:.85, burst:true, coat:true, label:'VIP推薦新客 85折：適用防爆膜與鍍膜'},
+  newRef:{rate:.9, burst:true, coat:true, label:'被推薦新客 9折：適用防爆膜與鍍膜'}
+};
+
+const KEY='xinjing-quote-tech-v1';
+let S = JSON.parse(JSON.stringify(DEFAULTS));
+
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const fmt=n=>Math.round(n).toLocaleString('zh-TW');
+const zhe=r=>{const d=Math.round(r*100);return (d%10?d:d/10)+"折"};
+const fmt1=n=>(Math.round(n*10)/10).toLocaleString('zh-TW');
+const priceTable=c=>String(c.prices).split(/[,，\s]+/).map(Number).filter(x=>x>0);
+// 超過價目表間數 → 手動輸入金額；按間計價的（防霉）不會超過
+const coatManual=(c,n)=>!c.perRoom && n>priceTable(c).length;
+function coatPrice(c,n){
+  const t=priceTable(c);
+  if(!t.length||n<=0) return 0;
+  if(c.perRoom) return t[0]*n;
+  return n<=t.length ? t[n-1] : 0;
+}
+// 計價才數：小數點第一位有數字就無條件進位，否則捨去
+const billCai=x=>Math.ceil(Math.floor(x*10+1e-9)/10);
+const fmt2=n=>(Math.round(n*100)/100).toLocaleString('zh-TW');
+
+/* ---------- 輸入列 ---------- */
+function filmOptions(sel){return Object.entries(S.films).map(([k,f])=>`<option value="${k}" ${k===sel?'selected':''}>${f.name}</option>`).join('')}
+function coatOptions(sel){return Object.entries(S.coats).map(([k,c])=>`<option value="${k}" ${k===sel?'selected':''}>${c.name}</option>`).join('')}
+
+function lastArea(sel){const a=[...document.querySelectorAll(sel+' .area')].pop();return a?a.value:''}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function addFilm(type){
+  const prev=[...document.querySelectorAll('#films .type')].pop();
+  type=type||(prev?prev.value:'jt');
+  const d=document.createElement('div'); d.className='row film-row';
+  d.innerHTML=`
+    <div class="f-area"><label>施做區域</label><input class="area" list="areaList" placeholder="例 主浴" value="${esc(lastArea('#films'))}"></div>
+    <div class="f-type"><label>膜料</label><select class="type">${filmOptions(type)}</select></div>
+    <div class="f-len"><label>長 (cm)</label><input type="number" class="len" min="0" inputmode="decimal" placeholder="例 120"></div>
+    <div class="f-hei"><label>高 (cm)</label><input type="number" class="hei" min="0" inputmode="decimal" placeholder="例 200"></div>
+    <div class="f-qty"><label>片數</label><input type="number" class="qty" min="1" value="1" inputmode="numeric"></div>
+    <div class="f-del"><button class="del" title="刪除">✕</button></div>
+    <div class="info"></div>`;
+  bindRow(d); $('films').appendChild(d); calc();
+}
+function addCoat(type='pro'){
+  const d=document.createElement('div'); d.className='row coat-row';
+  d.innerHTML=`
+    <div class="c-area"><label>施做區域</label><input class="area" list="areaList" placeholder="例 主浴、客浴"></div>
+    <div><label>鍍膜種類</label><select class="type">${coatOptions(type)}</select></div>
+    <div><label>間數</label><input type="number" class="qty" min="1" value="1" inputmode="numeric"></div>
+    <div><button class="del" title="刪除">✕</button></div>
+    <div class="manual-wrap" style="grid-column:1/-1;display:none"><label>手動輸入金額（未稅，元）</label><input type="number" class="manual" min="0" step="100" inputmode="numeric" placeholder="超過價目表間數，請自行輸入報價"></div>
+    <div class="info"></div>`;
+  bindRow(d); $('coats').appendChild(d); calc();
+}
+function addScale(){
+  const d=document.createElement('div'); d.className='row scale-row';
+  d.innerHTML=`
+    <div class="s-area"><label>施做區域</label><input class="area" list="areaList" placeholder="例 主浴"></div>
+    <div><label>方案</label><select class="type"><option value="A">方案A（每片）</option><option value="B">方案B（30才內）</option></select></div>
+    <div><label class="qlabel">玻璃片數</label><input type="number" class="qty" min="0" value="1" inputmode="decimal"></div>
+    <div class="s-extra"><label>酸蝕加價 (元)</label><input type="number" class="extra" min="0" value="0" step="500" inputmode="numeric" placeholder="3000～5000/片"></div>
+    <div><button class="del" title="刪除">✕</button></div>
+    <div class="info"></div>`;
+  bindRow(d); $('scales').appendChild(d); calc();
+}
+function bindRow(d){
+  d.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+  d.querySelector('.del').addEventListener('click',()=>{d.remove();calc();});
+}
+function refreshRowOptions(){
+  document.querySelectorAll('#films .type').forEach(s=>{const v=s.value;s.innerHTML=filmOptions(v)});
+  document.querySelectorAll('#coats .type').forEach(s=>{const v=s.value;s.innerHTML=coatOptions(v)});
+}
+
+/* ---------- 計算 ---------- */
+function calc(){
+  const mode=$('priceMode').value, disc=DISCOUNTS[$('discount').value];
+  const bath=$('bathFilm').checked;
+  const taxRate=num($('tax').value)/100;
+  $('discountNote').textContent=disc.label;
+  const lines=[]; const warns=[];
+
+  // 膜料：同一施做區域、同一種膜合併為報價單一行
+  const filmAgg={}; const Q=[];
+  document.querySelectorAll('#films .row').forEach(r=>{
+    const k=r.querySelector('.type').value, f=S.films[k]; if(!f) return;
+    const area=r.querySelector('.area').value.trim();
+    const L=num(r.querySelector('.len').value), H=num(r.querySelector('.hei').value), q=Math.max(0,num(r.querySelector('.qty').value));
+    const per=L*H/900, cai=per*q;
+    r.querySelector('.info').innerHTML = cai>0
+      ? `每片 <b>${fmt2(per)}</b> 才 × ${q} 片 = <b>${fmt2(cai)} 才</b>`
+      : '請輸入長、高（公分）';
+    if(cai>0){
+      const gk=area+'|'+k;
+      const a=(filmAgg[gk]=filmAgg[gk]||{k,area,cai:0,sizes:{},sp:[],dims:[]});
+      for(let i=0;i<q;i++) a.dims.push(`${L}*${H}`);
+      a.cai+=cai;
+      const key=[L,H].sort((x,y)=>x-y).join('x'); // 相同尺寸（長寬互換也算同尺寸）
+      a.sizes[key]=(a.sizes[key]||0)+cai;
+    }
+  });
+  for(const a of Object.values(filmAgg)){
+    const k=a.k, f=S.films[k], unit=mode==='web'?f.web:f.list;
+    // 防爆膜：全部加總後依小數第一位進位；其他膜：相同尺寸合併後各自無條件進位再加總
+    const billed = f.burst ? billCai(a.cai)
+      : Object.values(a.sizes).reduce((s,x)=>s+Math.ceil(x-1e-9),0);
+    const gross=billed*unit;
+    // 本單特價：有填就以特價計算，視為最終價格，不再套用客戶優惠
+    const sps=[...new Set(a.sp)];
+    if(sps.length>1) warns.push(`${f.name} 填了不同的本單特價（${sps.join('、')}），已採用 ${sps[0]} 元/才，請確認。`);
+    const sp=sps[0]||0;
+    const rate=sp?1:((f.burst&&disc.burst)?disc.rate:1);
+    const net=Math.round(sp?billed*sp:gross*rate);
+    Q.push({area:a.area, item:f.cat, type:f.short, size:a.dims.join('<br>'), cai:billed+'才', amt:net, note:''});
+    lines.push({name:(a.area?a.area+'・':'')+f.name, qty:billed+' 才', gross, net,
+      sub:`實際 ${fmt2(a.cai)} 才 → 計價 ${billed} 才・${sp?`本單特價 ${sp}/才（原價 ${unit}）`:`售 ${unit}/才`}${rate<1?`・${zhe(rate)}`:''}`});
+  }
+
+  // 鍍膜：同種合併間數（價目表依總間數）
+  const coatAgg={}, coatRows=[];
+  document.querySelectorAll('#coats .row').forEach(r=>{
+    const k=r.querySelector('.type').value, c=S.coats[k]; if(!c) return;
+    const n=Math.max(0,Math.floor(num(r.querySelector('.qty').value)));
+    r.querySelector('.info').innerHTML = n>0 ? '' : '請輸入間數';
+    if(n>0) coatAgg[k]=(coatAgg[k]||0)+n;
+    coatRows.push({r,k,area:r.querySelector('.area').value.trim(),n});
+  });
+  // 同種鍍膜合計間數超過價目表時，顯示「手動輸入金額」
+  const manualSum={};
+  coatRows.forEach(({r,k})=>{
+    const show=coatManual(S.coats[k],coatAgg[k]||0);
+    r.querySelector('.manual-wrap').style.display=show?'':'none';
+    if(show) manualSum[k]=(manualSum[k]||0)+Math.max(0,num(r.querySelector('.manual').value));
+  });
+  for(const [k,n] of Object.entries(coatAgg)){
+    const c=S.coats[k], manual=coatManual(c,n);
+    const gross=manual?(manualSum[k]||0):coatPrice(c,n);
+    const areas=[...new Set(coatRows.filter(x=>x.k===k&&x.n>0&&x.area).map(x=>x.area))].join('、');
+    // 折扣不疊加：浴室防爆膜9折 與 會員／推薦優惠，取較優惠者
+    // 手動輸入的金額視為最終報價，不再打折
+    let rate=1, tag='';
+    if(!manual&&bath&&c.bathOff&&.9<rate){rate=.9;tag='浴室防爆膜9折'}
+    if(!manual&&disc.coat&&disc.rate<rate){rate=disc.rate;tag='會員'+zhe(disc.rate)}
+    if(manual&&!gross) warns.push(`${c.name} ${n} 間超過價目表（最多 ${priceTable(c).length} 間），請在鍍膜欄手動輸入金額。`);
+    Q.push({area:areas, item:'鍍膜', type:c.name, size:n+'間', cai:'', amt:Math.round(gross*rate), note:''});
+    lines.push({name:c.name, qty:n+' 間', gross, net:Math.round(gross*rate),
+      sub:[manual?'手動輸入金額':'',tag].filter(Boolean).join('・')});
+  }
+
+  // 除水垢
+  let scaleGross=0, scaleCnt=[];
+  document.querySelectorAll('#scales .row').forEach(r=>{
+    const t=r.querySelector('.type').value, q=Math.max(0,num(r.querySelector('.qty').value)), ex=Math.max(0,num(r.querySelector('.extra').value));
+    r.querySelector('.qlabel').textContent = t==='A'?'玻璃片數':'總才數';
+    let g=0;
+    if(t==='A'){ g=q*S.scale.aPrice+ex; r.querySelector('.info').innerHTML=`${q} 片 × ${fmt(S.scale.aPrice)} ${ex?'+ 加價 '+fmt(ex):''} = <b>${fmt(g)} 元</b>`; scaleCnt.push(`A ${q}片`); }
+    else { g=q>0?S.scale.bPrice+ex:0; r.querySelector('.info').innerHTML=`${fmt1(q)} 才（${S.scale.bCai} 才內）固定 ${fmt(S.scale.bPrice)} ${ex?'+ 加價 '+fmt(ex):''} = <b>${fmt(g)} 元</b>`;
+      if(q>S.scale.bCai) warns.push(`除水垢方案B 輸入 ${fmt1(q)} 才，已超過 ${S.scale.bCai} 才，價目未定，請另行報價。`);
+      scaleCnt.push(`B ${fmt1(q)}才`); }
+    scaleGross+=g;
+    if(g>0) Q.push({area:r.querySelector('.area').value.trim(), item:'除水垢', type:t==='A'?'方案A':'方案B', size:t==='A'?q+'片':fmt1(q)+'才', cai:'', amt:Math.round(g), note:ex?'酸蝕加價 '+fmt(ex):''});
+  });
+  if(scaleGross>0) lines.push({name:'除水垢', qty:scaleCnt.join('、'), gross:scaleGross, net:scaleGross});
+
+  // 輸出（技術人員版）
+  let G=0,N=0;
+  $('detail').innerHTML = lines.length ? lines.map(l=>{
+    G+=l.gross;N+=l.net;
+    return `<tr><td>${l.name}${l.sub?`<div class="note">${l.sub}</div>`:''}</td><td>${l.qty}</td><td>${l.gross?fmt(l.gross):'–'}</td><td>${l.net?fmt(l.net):'–'}</td></tr>`;
+  }).join('') : `<tr><td colspan="4" class="note">尚未輸入任何項目</td></tr>`;
+  $('foot').innerHTML = `
+    <tr><td>小計（未稅）</td><td></td><td>${fmt(G)}</td><td>${fmt(N)}</td></tr>
+    ${G>N?`<tr><td>優惠折讓</td><td colspan="2"></td><td class="neg">-${fmt(G-N)}</td></tr>`:''}
+    <tr><td>稅金（${Math.round(taxRate*1000)/10}%）</td><td colspan="2"></td><td>${fmt(Math.round(N*taxRate))}</td></tr>
+    <tr><td>合計（含稅）</td><td colspan="2"></td><td>${fmt(N+Math.round(N*taxRate))}</td></tr>`;
+  renderQuote(Q, taxRate);
+  $('warnings').innerHTML = warns.map(w=>`<p class="warn">⚠ ${w}</p>`).join('');
+  $('sGross').textContent=fmt(G); $('sDisc').textContent=G>N?'-'+fmt(G-N):'0';
+  $('sRev').textContent=fmt(N); $('sTax').textContent=fmt(N+Math.round(N*taxRate));
+}
+
+/* ---------- 報價單 ---------- */
+const QUOTE_ROWS=11;
+function renderQuote(Q, taxRate){
+  const v=id=>esc($(id).value.trim());
+  const sub=Q.reduce((s,x)=>s+x.amt,0);
+  const tax=Math.round(sub*taxRate), total=sub+tax;
+  const deposit=Math.round(total*0.3), balance=total-deposit;
+  const rows=Q.map(x=>`<tr><td>${esc(x.area).replace(/[（(]/,'<br>$&')}</td><td>${x.item}</td><td>${esc(x.type)}</td><td>${x.size}</td><td>${x.cai}</td><td class="amt">${fmt(x.amt)}元</td><td>${esc(x.note)}</td></tr>`);
+  while(rows.length<QUOTE_ROWS) rows.push('<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
+  const yuan=n=>Q.length?fmt(n)+' 元':'元';
+  $('qPage1').innerHTML=`
+    <table class="title"><tr><td><span>新淨居家貼膜/鍍膜　報價單</span></td></tr></table>
+    <table class="info">
+      <tr><td>社區大樓：${v('cCommunity')}</td><td>戶別：${v('cUnit')}</td></tr>
+      <tr><td>客戶名稱：${v('cName')}</td><td>下訂日期：${v('cOrderDate')}</td></tr>
+      <tr><td>聯絡電話：${v('cPhone')}</td><td>施工日期：${v('cWorkDate')}</td></tr>
+      <tr><td>施工地址：${v('cAddr')}</td><td>幣別：${v('cCurrency')}</td></tr>
+    </table>
+    <table class="items">
+      <colgroup><col style="width:14.4%"><col style="width:14.2%"><col style="width:17%"><col style="width:22%"><col style="width:6.6%"><col style="width:14.2%"><col style="width:11.6%"></colgroup>
+      <tr><th>施做區域</th><th>品項</th><th>藥劑/膜料類型</th><th>尺寸</th><th>才數</th><th>金額</th><th>備註</th></tr>
+      ${rows.join('')}
+    </table>
+    <table class="sum">
+      <tr><td class="memo" rowspan="5">備註：${v('cNote')}</td><td class="lab">小計(未稅)：</td><td class="val">${yuan(sub)}</td></tr>
+      <tr><td class="lab">稅金(${Math.round(taxRate*1000)/10}%)：</td><td class="val">${yuan(tax)}</td></tr>
+      <tr><td class="lab">合計：</td><td class="val">${yuan(total)}</td></tr>
+      <tr><td class="lab">訂金(3 成)：</td><td class="val">${yuan(deposit)}</td></tr>
+      <tr><td class="lab">應收金額(尾款)：</td><td class="val">${yuan(balance)}</td></tr>
+    </table>`;
+  return Q.length;
+}
+function printQuote(){
+  calc();
+  if(!document.querySelector('#qPage1 .items td.amt')){ alert('請先輸入施作項目再產出報價單'); return; }
+  const old=document.title, name=$('cName').value.trim(), d=$('cOrderDate').value||new Date().toISOString().slice(0,10);
+  document.title=`新淨報價單-${name||'客戶'}-${d}`;
+  window.print();
+  setTimeout(()=>{document.title=old},1000);
+}
+['cCommunity','cUnit','cName','cOrderDate','cPhone','cWorkDate','cAddr','cCurrency','cNote'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
+document.getElementById('cOrderDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+
+
+['priceMode','discount','bathFilm'].forEach(id=>$(id).addEventListener('input',calc));
+addFilm();
+</script>
+</body>
+</html>
